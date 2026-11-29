@@ -37,7 +37,7 @@ if sys.stderr is None:
     sys.stderr = open(os.devnull, "w")
 
 # 현재 프로그램의 버전 (exe를 새로 만들 때마다 이 숫자를 올려주세요)
-CURRENT_VERSION = "1.0.2"
+CURRENT_VERSION = "1.0.3"
 # 최신 버전 정보(version.json)가 있는 위치
 VERSION_INFO_SOURCE = "https://raw.githubusercontent.com/2remind/md_converter/main/version.json"
 UPDATE_TIMEOUT_SEC = 5      # 정보를 읽을 때 기다리는 최대 시간(초)

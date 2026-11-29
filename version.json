@@ -1,5 +1,5 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "download_url": "https://github.com/2remind/md_converter/releases/latest",
-  "notes": "- PDF 변환이 되지 않던 오류 수정\n- PDF 변환 속도 대폭 개선 ([빠른 변환] 옵션은 삭제)\n- 새 버전 안내 기능 추가"
+  "notes": "- GitHub 계정 이름 변경에 따른 업데이트 확인·다운로드 주소 갱신"
 }
