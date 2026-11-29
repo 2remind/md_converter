@@ -1,1 +1,7 @@
+__pycache__/
+.pytest_cache/
+build/
 dist/
+*.spec
+# 개인 설정(사용자 사전에 이름이 들어갈 수 있음)
+config.json
