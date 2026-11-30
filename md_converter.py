@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-PDF / HWPX → MD 변환기  (진행도 표시 + 속도 개선판)
+MD 변환 도우미 (PDF / HWPX)  (진행도 표시 + 속도 개선판)
 - 창에 파일(또는 폴더)을 끌어다 놓아 추가, 여러 개 가능
 - 선택 삭제 / 전체 삭제 / Delete 키로 제거
 - [기존 폴더에 저장하기] : 원본 파일이 있는 폴더에 .md 로 저장
@@ -37,7 +37,7 @@ if sys.stderr is None:
     sys.stderr = open(os.devnull, "w")
 
 # 현재 프로그램의 버전 (exe를 새로 만들 때마다 이 숫자를 올려주세요)
-CURRENT_VERSION = "1.0.3"
+CURRENT_VERSION = "1.0.4"
 # 최신 버전 정보(version.json)가 있는 위치
 VERSION_INFO_SOURCE = "https://raw.githubusercontent.com/2remind/md_converter/main/version.json"
 UPDATE_TIMEOUT_SEC = 5      # 정보를 읽을 때 기다리는 최대 시간(초)
@@ -370,7 +370,7 @@ class App:
         self.mpq = None
         self.mpcancel = None
 
-        root.title("PDF · HWPX → MD 변환기")
+        root.title("MD 변환 도우미")
         root.geometry("820x660")
         root.minsize(680, 540)
         root.configure(bg=self.BG)
@@ -454,8 +454,8 @@ class App:
         font = "맑은 고딕"
         top = ttk.Frame(self.root)
         top.pack(fill="x", padx=24, pady=(20, 8))
-        ttk.Label(top, text="PDF · HWPX → MD 변환기", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(top, text="파일을 아래 창에 끌어다 놓으세요. 여러 개를 한꺼번에 넣어도 됩니다.",
+        ttk.Label(top, text="MD 변환 도우미", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(top, text="PDF·HWPX 파일을 아래 창에 끌어다 놓으세요. 여러 개를 한꺼번에 넣어도 됩니다.",
                   style="Sub.TLabel").pack(anchor="w", pady=(2, 0))
 
         # 파일 목록(드롭 영역)

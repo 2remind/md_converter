@@ -1,5 +1,5 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "download_url": "https://github.com/2remind/md_converter/releases/latest",
-  "notes": "- GitHub 계정 이름 변경에 따른 업데이트 확인·다운로드 주소 갱신"
+  "notes": "- 프로그램 이름을 'MD 변환 도우미'로 변경"
 }

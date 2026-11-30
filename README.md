@@ -1,4 +1,4 @@
-# 📝 PDF · HWPX → MD 변환기
+# 📝 MD 변환 도우미
 
 ## 📥 다운로드 및 설치 방법
 
@@ -7,7 +7,7 @@
 ### 1. 다운로드
 
 1. 위 링크를 눌러 Releases 페이지로 이동합니다.
-2. **Assets** 목록에서 `HWPX-PDF_to-MD_converter_v버전.exe` 파일을 내려받습니다. (예: `HWPX-PDF_to-MD_converter_v1.0.3.exe`)
+2. **Assets** 목록에서 `HWPX-PDF_to-MD_converter_v버전.exe` 파일을 내려받습니다. (예: `HWPX-PDF_to-MD_converter_v1.0.4.exe`)
 
 ### 2. 설치 및 실행
 
@@ -23,9 +23,9 @@
 PDF와 한글(HWPX) 문서를 **마크다운(.md) 파일로 바꿔 주는** Windows용 프로그램입니다.
 파일을 창 위로 끌어다 놓고 **저장 버튼**만 누르면 됩니다.
 
-> 현재 버전: **1.0.3**
+> 현재 버전: **1.0.4**
 
-![PDF · HWPX → MD 변환기 실행 화면](images/screenshot.png)
+![MD 변환 도우미 실행 화면](images/screenshot.png)
 
 ---
 
