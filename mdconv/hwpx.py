@@ -10,6 +10,8 @@ from mdconv.errors import ConvertError
 
 _SECTION_NAME = re.compile(r"Contents/section(\d+)\.xml", re.IGNORECASE)
 _BLANKS = {"tab", "lineBreak", "fwSpace", "nbSpace"}
+# 칸 위치·크기로 믿는 상한. 이보다 칸이 많은 표는 칸 수까지 믿는다. 넘는 값은 손상된 것으로 본다.
+_MIN_GRID_LIMIT = 256
 
 
 def hwpx_to_md(path: Path) -> str:
@@ -101,14 +103,16 @@ def _table_md(tbl: ET.Element) -> str:
 
     texts: dict[tuple[int, int], str] = {}  # 병합 범위의 왼쪽 위 칸 → 글자
     taken: set[tuple[int, int]] = set()  # 칸이 차지한 모든 자리
-    height = int(tbl.get("rowCnt", 0))
-    width = int(tbl.get("colCnt", 0))
+    # 표 크기는 rowCnt·colCnt를 믿지 않고 실제 칸이 차지한 자리로 정한다
+    height = width = 0
+    limit = max(len(cells), _MIN_GRID_LIMIT)
     for row_index, row in enumerate(rows):
         for tc in row:
-            row_span = _cell_attr(tc, "cellSpan", "rowSpan", 1)
-            col_span = _cell_attr(tc, "cellSpan", "colSpan", 1)
-            r = _cell_attr(tc, "cellAddr", "rowAddr", row_index)
-            c = _cell_attr(tc, "cellAddr", "colAddr", None)
+            row_span = _cell_span(tc, "rowSpan", limit)
+            col_span = _cell_span(tc, "colSpan", limit)
+            r, c = _cell_address(tc, limit)
+            if r is None:
+                r = row_index
             if c is None:
                 c = 0
                 while (r, c) in taken:
@@ -126,11 +130,34 @@ def _table_md(tbl: ET.Element) -> str:
     return "\n".join(lines)
 
 
-def _cell_attr(tc: ET.Element, tag: str, attr: str, default: int | None) -> int | None:
+def _cell_span(tc: ET.Element, attr: str, limit: int) -> int:
+    """칸이 차지하는 줄·칸 수. 없거나 읽을 수 없으면 1."""
+    try:
+        return _cell_int(tc, "cellSpan", attr, 1, limit) or 1
+    except ValueError:
+        return 1
+
+
+def _cell_address(tc: ET.Element, limit: int) -> tuple[int | None, int | None]:
+    """칸의 (줄, 칸) 위치. 없는 값은 None, 하나라도 읽을 수 없으면 둘 다 None."""
+    try:
+        return (
+            _cell_int(tc, "cellAddr", "rowAddr", 0, limit - 1),
+            _cell_int(tc, "cellAddr", "colAddr", 0, limit - 1),
+        )
+    except ValueError:
+        return None, None
+
+
+def _cell_int(tc: ET.Element, tag: str, attr: str, low: int, high: int) -> int | None:
+    """칸 속성의 정수값. 없으면 None, 숫자가 아니거나 low~high를 벗어나면 ValueError."""
     for el in _children(tc, tag):
         if (value := el.get(attr)) is not None:
-            return int(value)
-    return default
+            number = int(value)
+            if not low <= number <= high:
+                raise ValueError(f"{attr}={number}")
+            return number
+    return None
 
 
 def _cell_text(tc: ET.Element) -> str:

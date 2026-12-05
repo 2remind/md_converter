@@ -33,6 +33,47 @@ def test_cells_without_address_fill_empty_slots(make_hwpx):
     assert hwpx_to_md(make_hwpx(P_WITH(table))) == "| A | B |\n|---|---|\n|  | C |\n"
 
 
+def _two_row_table(first_cell_extra: str, table_attrs: str = "") -> str:
+    """첫 줄 첫 칸의 위치·크기 XML만 바꿔 넣는 2x2 표 (A B / C D)."""
+    first = f"<hp:tc><hp:subList>{P('A')}</hp:subList>{first_cell_extra}</hp:tc>"
+    rest = [CELL(0, 1, "B")[-1], CELL(1, 0, "C")[-1], CELL(1, 1, "D")[-1]]
+    return f"<hp:tbl {table_attrs}><hp:tr>{first}{rest[0]}</hp:tr><hp:tr>{rest[1]}{rest[2]}</hp:tr></hp:tbl>"
+
+
+PLAIN_2X2 = "| A | B |\n|---|---|\n| C | D |\n"
+ADDR_00 = '<hp:cellAddr colAddr="0" rowAddr="0"/>'
+
+
+@pytest.mark.parametrize("value", ["x", "", "1.5", "0", "-2", "100000"])
+@pytest.mark.parametrize("attr", ["colSpan", "rowSpan"])
+def test_unusable_span_counts_as_one(make_hwpx, attr, value):
+    spans = {"colSpan": "1", "rowSpan": "1", attr: value}
+    xml = ADDR_00 + '<hp:cellSpan colSpan="{colSpan}" rowSpan="{rowSpan}"/>'.format(**spans)
+    assert hwpx_to_md(make_hwpx(P_WITH(_two_row_table(xml)))) == PLAIN_2X2
+
+
+@pytest.mark.parametrize("value", ["x", "", "-1", "100000"])
+@pytest.mark.parametrize("attr", ["colAddr", "rowAddr"])
+def test_unusable_address_is_ignored(make_hwpx, attr, value):
+    # 한쪽이라도 읽을 수 없으면 cellAddr가 없는 칸처럼 빈 자리를 채운다
+    address = {"colAddr": "0", "rowAddr": "0", attr: value}
+    xml = '<hp:cellAddr colAddr="{colAddr}" rowAddr="{rowAddr}"/>'.format(**address)
+    assert hwpx_to_md(make_hwpx(P_WITH(_two_row_table(xml)))) == PLAIN_2X2
+
+
+@pytest.mark.parametrize("count", ["x", "", "-1", "3000"])
+def test_declared_table_size_is_ignored(make_hwpx, count):
+    # 표 크기는 rowCnt·colCnt가 아니라 실제 칸이 차지한 자리로 정한다
+    table = _two_row_table(ADDR_00, f'rowCnt="{count}" colCnt="{count}"')
+    assert hwpx_to_md(make_hwpx(P_WITH(table))) == PLAIN_2X2
+
+
+def test_wide_span_is_kept(make_hwpx):
+    # 칸 수보다 훨씬 큰 병합이라도 그럴듯한 크기면 그대로 둔다
+    p = make_hwpx(P_WITH(TBL(CELL(0, 0, "제목", cs=100), CELL(1, 0, "x"), CELL(1, 99, "y"))))
+    assert hwpx_to_md(p).splitlines()[1] == "|" + "---|" * 100
+
+
 def test_single_cell_table_is_text(make_hwpx):
     p = make_hwpx(P_WITH(TBL(CELL(0, 0, "줄1", extra_p="줄2"))))
     assert hwpx_to_md(p) == "줄1\n줄2\n"
