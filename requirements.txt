@@ -2,6 +2,3 @@ pymupdf4llm
 pymupdf
 onnxruntime
 tkinterdnd2
-
-# 배포용
-pyinstaller
