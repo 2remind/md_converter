@@ -52,7 +52,7 @@ def update_message(current: str, info: UpdateInfo) -> str:
     """업데이트 안내 팝업에 보일 문구."""
     message = f"새 버전이 있습니다.\n\n현재 버전: {current}\n최신 버전: {info.version}\n"
     # version.json의 notes에는 줄바꿈이 글자 '\n'으로 적혀 있을 수 있다
-    notes = info.notes.replace("\n", "\n").strip()
+    notes = info.notes.replace("\\n", "\n").strip()
     if notes:
         message += f"\n[변경 내용]\n{notes}\n"
     return message + "\n지금 다운로드 페이지를 여시겠습니까?"
