@@ -48,13 +48,35 @@ def test_collect_folder_in_name_order_ignoring_case(tmp_path):
     assert [p.name for p in r.added] == ["b.pdf", "C.pdf", "2.pdf", "3.pdf", "1.pdf"]
 
 
-def test_collect_returns_resolved_paths_from_strings(tmp_path, monkeypatch):
+def test_collect_returns_absolute_paths_from_strings(tmp_path, monkeypatch):
     (tmp_path / "a.pdf").write_bytes(b"")
     monkeypatch.chdir(tmp_path)
     r = collect_files(["a.pdf", os.path.join(str(tmp_path), ".", "a.pdf")], existing=[])
-    assert r.added == [(tmp_path / "a.pdf").resolve()]
+    assert r.added == [tmp_path / "a.pdf"]
     assert r.duplicate == 1
     assert collect_files(["a.pdf"], existing=[Path("A.PDF")]).duplicate == 1
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="정션은 Windows에만 있다")
+def test_collect_same_folder_with_junction_twice(tmp_path):
+    """링크를 따라가 경로를 바꾸지 않으므로, 정션이 든 폴더를 다시 넣어도 모두 중복이다."""
+    target = tmp_path / "대상"
+    folder = tmp_path / "폴더"
+    target.mkdir()
+    folder.mkdir()
+    (target / "a.pdf").write_bytes(b"")
+    (folder / "b.pdf").write_bytes(b"")
+    link = folder / "링크"
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True, check=True)
+    try:
+        first = collect_files([folder], existing=[])
+        assert first.added == [folder / "b.pdf", link / "a.pdf"]  # 넣은 폴더 아래의 경로 그대로
+        again = collect_files([folder], existing=first.added)
+        assert again.added == []
+        assert again.duplicate == 2
+    finally:
+        os.rmdir(link)  # 정션만 지워진다(대상 폴더의 내용은 남는다)
+    assert (target / "a.pdf").exists()
 
 
 def test_add_message():

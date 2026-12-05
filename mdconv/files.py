@@ -22,9 +22,9 @@ class AddResult:
 def collect_files(paths: Iterable[str | Path], existing: Iterable[Path]) -> AddResult:
     """paths(파일·폴더)에서 existing 목록에 새로 넣을 파일을 고른다. 폴더는 하위 폴더까지 본다."""
     result = AddResult([], 0, 0, 0)
-    have = {_key(Path(p).resolve()) for p in existing}
+    have = {_key(_absolute(p)) for p in existing}
     for given in paths:
-        for path in _expand(Path(given).resolve()):
+        for path in _expand(_absolute(given)):
             ext = path.suffix.lower()
             if ext == ".hwp":
                 result.old_hwp += 1
@@ -36,6 +36,11 @@ def collect_files(paths: Iterable[str | Path], existing: Iterable[Path]) -> AddR
                 have.add(_key(path))
                 result.added.append(path)
     return result
+
+
+def _absolute(path: str | Path) -> Path:
+    """절대 경로로 바꾼다. 링크·정션을 따라가거나 네트워크 드라이브를 UNC 경로로 바꾸지 않는다."""
+    return Path(os.path.abspath(path))
 
 
 def _expand(path: Path) -> Iterator[Path]:
