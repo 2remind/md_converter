@@ -3,6 +3,7 @@
 import zipfile
 from pathlib import Path
 
+import pymupdf
 import pytest
 
 HS = "http://www.hancom.co.kr/hwpml/2011/section"
@@ -21,6 +22,31 @@ def make_hwpx(tmp_path):
         return path
 
     return make
+
+
+@pytest.fixture
+def make_pdf(tmp_path):
+    """쪽별 글자 목록으로 PDF를 만든다. "korea" 글꼴이라 한글도 들어간다."""
+
+    def make(pages: list[str], name: str) -> Path:
+        path = tmp_path / name
+        with pymupdf.open() as doc:
+            for text in pages:
+                doc.new_page().insert_text((72, 72), text, fontname="korea")
+            doc.save(path)
+        return path
+
+    return make
+
+
+@pytest.fixture
+def encrypted_pdf(tmp_path) -> Path:
+    """열 때 암호를 묻는 PDF."""
+    path = tmp_path / "암호.pdf"
+    with pymupdf.open() as doc:
+        doc.new_page().insert_text((72, 72), "secret")
+        doc.save(path, encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="user", owner_pw="owner")
+    return path
 
 
 @pytest.fixture
