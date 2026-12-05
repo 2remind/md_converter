@@ -1,19 +1,16 @@
 # 진행 상황: MD 변환 도우미 v1.1.0 새로 만들기
 
 - 마지막 갱신: 2026-12-05
-- 작업 브랜치: `refactor/rewrite` (main에는 아직 병합하지 않음)
-- 상태: **Task 1~7 구현·검토 완료, 최종 검토의 지적 사항 수정 완료. main 병합·릴리즈 전** (사용자 확인 대기)
+- 작업 브랜치: `main` (`refactor/rewrite`는 병합함)
+- 상태: **v1.1.0 구현·검토를 마치고 main에 병합해 릴리즈함** (릴리즈 파일 `md_converter.exe`)
 
 ## 다른 컴퓨터에서 이어 가는 방법
-
-> 이 문서를 쓴 시점에는 구현 커밋을 push하지 않았다(`origin/refactor/rewrite`는 계획 단계인 `a6ab73c`까지).
-> 다른 컴퓨터로 옮기기 전에 **지금 컴퓨터에서 먼저 `refactor/rewrite`를 push**해야 아래 방법으로 이어 갈 수 있다.
 
 ```powershell
 git -C C:\Dev pull
 cd C:\Dev\md_converter
 git fetch
-git switch refactor/rewrite
+git switch main
 git pull
 pip install -r requirements-dev.txt
 python -m pytest
@@ -72,17 +69,10 @@ python -m pytest
 
 ## 앞으로 할 일
 
-### 1. 릴리즈 (모든 단계는 사용자 확인 후)
+### 1. 릴리즈 뒤 확인
 
-main의 `version.json`이 1.1.0이 되는 순간 v1.0.4 사용자에게 업데이트 안내가 뜬다. 순서를 지킨다.
-
-1. `refactor/rewrite`를 로컬 main에 병합한다(아직 push하지 않음).
-2. 병합 커밋에서 `python -m pytest`를 돌리고 `build.bat`으로 exe를 **새로 빌드**한다.
-3. `dist\md_converter.exe`의 이름을 `HWPX-PDF_to-MD_converter_v1.1.0.exe`로 바꿔 **초안(임시저장) 릴리즈**(`v1.1.0`, 대상 main)에 먼저 올린다.
-4. main을 push한다.
-5. 바로 릴리즈를 게시한다.
-
-릴리즈 전에 사용자가 exe에 파일을 한 번 끌어다 놓아 보면 좋다.
+- 릴리즈한 exe에 탐색기에서 파일을 한 번 끌어다 놓아 본다.
+- 다음 릴리즈도 파일명은 `md_converter.exe`, 순서는 `C:\Dev\CLAUDE.md`의 릴리즈 규칙(초안에 파일 올리기 → push → 게시)을 따른다.
 
 ### 2. 후속 과제 (급하지 않음, v1.1.0에는 넣지 않음)
 

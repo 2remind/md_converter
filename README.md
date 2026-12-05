@@ -7,7 +7,7 @@
 ### 1. 다운로드
 
 1. 위 링크를 눌러 Releases 페이지로 이동합니다.
-2. **Assets** 목록에서 `HWPX-PDF_to-MD_converter_v버전.exe` 파일을 내려받습니다. (예: `HWPX-PDF_to-MD_converter_v1.1.0.exe`)
+2. **Assets** 목록에서 `md_converter.exe` 파일을 내려받습니다.
 
 ### 2. 설치 및 실행
 
