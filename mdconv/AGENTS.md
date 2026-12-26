@@ -1,7 +1,7 @@
 # mdconv
 
 **Parent context:** `../AGENTS.md`  
-**Generated:** 2026-12-06 · **Updated:** 2026-12-06
+**Generated:** 2026-12-06 · **Updated:** 2026-12-26
 
 ## Purpose
 프로그램 본체입니다. `ui`가 `engine.ConversionRun`을 스레드에서 돌리고 이벤트를 큐로 받습니다.
@@ -24,7 +24,7 @@
 - PDF 변환 결과는 v1.0.4와 글자 하나 다르지 않게 유지하기로 정했습니다.
 - HWPX 표 크기는 `rowCnt`·`colCnt`가 아니라 실제 칸이 차지한 자리로 정합니다.
 - 화면은 ttk를 유지합니다(customtkinter로 바꾸지 않음).
-- 새 버전 확인은 인터넷이 안 되거나 응답이 이상하면 조용히 넘어가야 합니다.
+- 새 버전 확인은 폐지 대상이라 이 프로그램을 다음에 고칠 때 없앱니다(`../AGENTS.md`의 Manual Notes). 없애기 전까지는 인터넷이 안 되거나 응답이 이상하면 조용히 넘어가야 합니다.
 
 ## Dependencies
 
