@@ -14,7 +14,7 @@ pytest 시험입니다.
 | `test_engine.py` | 실제 프로세스 풀 변환·취소 |
 | `test_pdf.py, test_hwpx.py` | 형식별 변환 |
 | `test_files.py, test_jobs.py` | 파일 처리와 작업 분배 |
-| `test_ui.py, test_updater.py` | 화면과 버전 확인 |
+| `test_ui.py` | 화면 |
 | `fixtures/sample.hwpx` | 시험용 문서 |
 
 ## For AI Agents

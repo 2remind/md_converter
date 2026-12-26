@@ -7,19 +7,15 @@ import queue
 import threading
 import time
 import tkinter as tk
-import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from mdconv import APP_NAME, __version__
 from mdconv.engine import ConversionRun, FileDone, Finished, PageDone
 from mdconv.files import add_message, collect_files
-from mdconv.updater import check_update, is_safe_url, update_message
 
 FONT = "맑은 고딕"
 POLL_MS = 100  # 변환 이벤트를 화면에 반영하는 간격
-UPDATE_POLL_MS = 500  # 새 버전 확인 결과를 보는 간격
-UPDATE_RETRY_MS = 1000  # 변환 중이면 새 버전 안내를 이만큼 미룬다
 
 
 def fmt_sec(sec: float) -> str:
@@ -77,38 +73,10 @@ class App:
         self._style()
         self._build()
         self._refresh()
-        self._start_update_check()
 
     def _on_close(self):
         if not self.busy:
             self.root.destroy()
-
-    # ----- 새 버전 확인 -----
-    def _start_update_check(self):
-        """뒤에서 조용히 확인한다(프로그램이 멈추지 않음)."""
-        result: queue.Queue = queue.Queue()
-        threading.Thread(target=lambda: result.put(check_update(__version__)), daemon=True).start()
-        self.root.after(UPDATE_POLL_MS, self._poll_update, result, None)
-
-    def _poll_update(self, result, info):
-        # 팝업은 화면(메인) 스레드에서 띄워야 안전하므로 여기서 결과를 받는다
-        if info is None:
-            try:
-                info = result.get_nowait()
-            except queue.Empty:
-                self.root.after(UPDATE_POLL_MS, self._poll_update, result, None)
-                return
-            if info is None:
-                return
-        if self.busy:  # 변환 중에는 방해하지 않고 끝난 뒤에 안내
-            self.root.after(UPDATE_RETRY_MS, self._poll_update, result, info)
-            return
-        self._show_update_popup(info)
-
-    def _show_update_popup(self, info):
-        if messagebox.askyesno("업데이트 안내", update_message(__version__, info), parent=self.root):
-            if is_safe_url(info.download_url):  # 웹 주소만 연다
-                webbrowser.open(info.download_url)
 
     # ----- 스타일 -----
     def _style(self):

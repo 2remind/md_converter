@@ -37,9 +37,7 @@ def tk_root():
 
 
 @pytest.fixture
-def app(tk_root, monkeypatch):
-    # 테스트에서는 인터넷으로 새 버전을 확인하지 않는다
-    monkeypatch.setattr(ui, "check_update", lambda current: None)
+def app(tk_root):
     window = tk.Toplevel(tk_root)
     window.withdraw()
     try:
@@ -197,28 +195,3 @@ def test_save_next_to_originals(app, make_hwpx, tmp_path, monkeypatch):
         app.root.update()
     assert shown == [("완료", "성공 1개 / 실패 0개")]
     assert (tmp_path / "문서.md").read_text(encoding="utf-8") == "안녕\n"
-
-
-def test_update_popup_opens_only_https(app, monkeypatch):
-    from mdconv.updater import UpdateInfo
-
-    opened = []
-    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **k: True)
-    monkeypatch.setattr(ui.webbrowser, "open", opened.append)
-    app._show_update_popup(UpdateInfo("9.0.0", "http://x", ""))
-    app._show_update_popup(UpdateInfo("9.0.0", "https://x", ""))
-    assert opened == ["https://x"]
-
-
-def test_update_popup_waits_until_not_busy(app, monkeypatch, tmp_path):
-    from mdconv.updater import UpdateInfo
-
-    shown = []
-    monkeypatch.setattr(app, "_show_update_popup", shown.append)
-    info = UpdateInfo("9.0.0", "https://x", "")
-    app.busy = True
-    app._poll_update(None, info)
-    assert shown == []
-    app.busy = False
-    app._poll_update(None, info)
-    assert shown == [info]
