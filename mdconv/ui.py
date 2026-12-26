@@ -4,6 +4,7 @@
 """
 
 import queue
+import sys
 import threading
 import time
 import tkinter as tk
@@ -15,6 +16,8 @@ from mdconv.engine import ConversionRun, FileDone, Finished, PageDone
 from mdconv.files import add_message, collect_files
 
 FONT = "맑은 고딕"
+# 창 아이콘. exe에서는 압축을 푼 임시 폴더에 있다
+ICON = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "md_converter.ico"
 POLL_MS = 100  # 변환 이벤트를 화면에 반영하는 간격
 
 
@@ -64,6 +67,7 @@ class App:
         self.status_text = ""
 
         root.title(f"{APP_NAME} v{__version__}")
+        root.iconbitmap(default=str(ICON))  # 진행 창에도 같은 아이콘이 붙는다
         root.geometry("820x660")
         root.minsize(680, 540)
         root.configure(bg=self.BG)

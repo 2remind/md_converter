@@ -9,6 +9,7 @@
 ## Key Files
 | File | 설명 |
 |---|---|
+| `make_icon.py` | 아이콘 `md_converter.ico` 생성. 원본 그림은 `icon_large.svg`·`icon_small.svg`(Pillow, PyMuPDF 필요) |
 | `compare_v104.py` | v1.0.4와 현재 `mdconv`의 변환 결과를 파일별로 비교 |
 
 ## For AI Agents
