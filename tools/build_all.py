@@ -2,6 +2,7 @@
 
 필요한 도구를 먼저 모두 확인해 없는 것을 알려 주고 멈춘다. 다 있으면 build.bat 을 실행하고,
 msix 설정(tools/make_msix.py, msix/identity.json)이 있으면 MSIX까지 만든다.
+끝나면 dist에는 exe만, dist\\msix에는 .msix만 남도록 정리한다.
 아무것도 설치하지 않으며, 인증서 등록과 스토어 제출도 하지 않는다.
 """
 
@@ -22,6 +23,7 @@ BUILD_BAT = ROOT / "build.bat"
 MAKE_MSIX = ROOT / "tools" / "make_msix.py"
 IDENTITY = ROOT / "msix" / "identity.json"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.txt"
+KEEP = {"config.json"}  # dist에서 실행한 앱이 exe 옆에 저장한 설정
 
 
 def installed(name: str) -> str | None:
@@ -88,6 +90,29 @@ def newest_exe(since: float) -> Path | None:
     return max(built, key=lambda p: p.stat().st_mtime, default=None)
 
 
+def tidy_dist() -> tuple[list[str], list[str]]:
+    """dist에는 exe만, dist\\msix에는 .msix만 남긴다. 다른 것은 지우지 않고 build\\leftover 로 옮긴다."""
+    dist = ROOT / "dist"
+    msix = dist / "msix"
+    shutil.rmtree(msix / "stage", ignore_errors=True)  # MSIX를 만들 때마다 새로 만드는 작업 폴더
+    extra = [p for p in dist.iterdir()
+             if p != msix and not (p.is_file() and (p.suffix.lower() == ".exe" or p.name in KEEP))]
+    if msix.is_dir():
+        extra += [p for p in msix.iterdir()
+                  if not (p.is_file() and p.suffix.lower() == ".msix" and not re.search(r"[-_]test$", p.stem))]
+    target = ROOT / "build" / "leftover" / time.strftime("%Y%m%d-%H%M%S")
+    moved, failed = [], []
+    for path in extra:
+        name = path.relative_to(dist)
+        try:
+            (target / name).parent.mkdir(parents=True, exist_ok=True)
+            path.rename(target / name)
+            moved.append(str(name))
+        except OSError:
+            failed.append(str(name))
+    return moved, failed
+
+
 def main() -> int:
     uses_pyinstaller = "pyinstaller" in BUILD_BAT.read_text(encoding="utf-8", errors="replace").lower()
     makes_msix = MAKE_MSIX.exists() and IDENTITY.exists()
@@ -125,6 +150,12 @@ def main() -> int:
         print(f"  msix: {msix}")
     else:
         print("  msix: 만들지 않음 (tools\\make_msix.py 와 msix\\identity.json 이 없는 앱)")
+
+    moved, failed = tidy_dist()
+    if moved:
+        print(f"  정리: {', '.join(moved)} 을(를) build\\leftover 로 옮겼습니다.")
+    if failed:
+        print(f"  주의: 사용 중이라 옮기지 못했습니다: {', '.join(failed)}")
 
     mismatches = notice_mismatches()
     if mismatches:
