@@ -15,6 +15,8 @@
 | `hwpx.py` | HWPX → 마크다운 |
 | `files.py` | 입력 파일 고르기, 저장 경로, 쓰기 |
 | `ui.py` | 화면(ttk) |
+| `theme.py` | 색·모양값(ttk 스타일), 화면 밝기 전환과 그림 버튼(`ModeButton`), 제목줄 색. 색 값은 다른 프로그램의 `theme.py`와 같게 유지 |
+| `settings.py` | `%APPDATA%\md_converter\config.json` 읽기·쓰기(`appearance` 하나) |
 | `errors.py` | 공용 예외 |
 
 ## For AI Agents
@@ -23,11 +25,12 @@
 - PDF 변환 결과는 v1.0.4와 글자 하나 다르지 않게 유지하기로 정했습니다.
 - HWPX 표 크기는 `rowCnt`·`colCnt`가 아니라 실제 칸이 차지한 자리로 정합니다.
 - 화면은 ttk를 유지합니다(customtkinter로 바꾸지 않음).
+- tk 위젯은 `theme.paint`로 색을 칠해야 어두운 화면에서 흰색으로 남지 않습니다.
 
 ## Dependencies
 
 ### Internal
-- `ui` → `engine`, `files`; `engine` → `jobs`, `pdf`, `hwpx`, `files`
+- `ui` → `engine`, `files`, `theme`, `settings`; `theme` → `settings`; `engine` → `jobs`, `pdf`, `hwpx`, `files`
 
 ### External
 - pymupdf, pymupdf4llm, onnxruntime, tkinterdnd2

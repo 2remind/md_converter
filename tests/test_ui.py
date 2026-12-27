@@ -1,7 +1,7 @@
 import tkinter as tk
 
 import pytest
-from tkinterdnd2 import DND_FILES, TkinterDnD
+from tkinterdnd2 import DND_FILES
 
 from mdconv import __version__
 from mdconv import ui
@@ -25,15 +25,6 @@ def test_progress_fraction():
 def test_progress_fraction_no_files_and_overflow():
     assert progress_fraction({}, 0) == 0.0
     assert progress_fraction({0: 1.0, 1: 1.0}, 1) == 1.0
-
-
-@pytest.fixture(scope="module")
-def tk_root():
-    # Tk를 여러 번 새로 만들면 가끔 Tcl 초기화가 실패하므로(tcl_findLibrary) 하나만 만들어 같이 쓴다
-    root = TkinterDnD.Tk()
-    root.withdraw()
-    yield root
-    root.destroy()
 
 
 @pytest.fixture

@@ -1,6 +1,6 @@
 """화면. 변환은 engine.ConversionRun을 스레드에서 돌리고, 이벤트를 큐로 받아 100ms마다 반영한다.
 
-화면 구성·문구·색은 v1.0.4와 같다(창 제목에 버전만 더함).
+화면 구성은 화면 설계서(2026-12-27) 5.5절, 색·모양값은 theme.py에 있다.
 """
 
 import queue
@@ -11,14 +11,14 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from mdconv import APP_NAME, __version__
+from mdconv import APP_NAME, __version__, settings, theme
 from mdconv.engine import ConversionRun, FileDone, Finished, PageDone
 from mdconv.files import add_message, collect_files
 
-FONT = "맑은 고딕"
 # 창 아이콘. exe에서는 압축을 푼 임시 폴더에 있다
 ICON = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "md_converter.ico"
 POLL_MS = 100  # 변환 이벤트를 화면에 반영하는 간격
+EMPTY_HINT = "PDF·HWPX 파일을 여기에 끌어다 놓으세요. 여러 개를 한꺼번에 넣어도 됩니다."
 
 
 def fmt_sec(sec: float) -> str:
@@ -40,13 +40,6 @@ def progress_fraction(parts: dict[int, float], total: int) -> float:
 
 
 class App:
-    BG = "#F4F6FA"
-    CARD = "#FFFFFF"
-    PRIMARY = "#2563EB"
-    PRIMARY_DARK = "#1D4ED8"
-    TEXT = "#1F2937"
-    MUTED = "#6B7280"
-    LINE = "#D1D5DB"
     SCALE = 1000  # 진행 막대를 부드럽게 움직이기 위한 눈금
 
     def __init__(self, root, dnd_files):
@@ -68,118 +61,103 @@ class App:
 
         root.title(f"{APP_NAME} v{__version__}")
         root.iconbitmap(default=str(ICON))  # 진행 창에도 같은 아이콘이 붙는다
-        root.geometry("820x660")
-        root.minsize(680, 540)
-        root.configure(bg=self.BG)
+        k = self.k = theme.scale(root)
+        root.geometry(f"{round(820 * k)}x{round(610 * k)}")
+        root.minsize(round(680 * k), round(540 * k))
         # 변환 중에는 진행 창이 입력을 잡고 있어 메인 창을 닫을 수 없다(v1.0.4와 같음). 잡기가 풀린 틈에도 닫히지 않게 한 번 더 막는다.
         root.protocol("WM_DELETE_WINDOW", self._on_close)
 
-        self._style()
-        self._build()
+        appearance = settings.load_appearance(settings.settings_file())
+        theme.set_mode(appearance)
+        theme.paint(root, bg=theme.BG)
+        theme.on_change(root, lambda: theme.style(root))
+        self._build(appearance)
         self._refresh()
+        theme.on_change(root, lambda: theme.dark_titlebar(root))
+        theme.watch(root)
 
     def _on_close(self):
         if not self.busy:
             self.root.destroy()
 
-    # ----- 스타일 -----
-    def _style(self):
-        s = ttk.Style()
-        try:
-            s.theme_use("clam")
-        except tk.TclError:
-            pass
-        s.configure(".", font=(FONT, 10))
-        s.configure("TFrame", background=self.BG)
-        s.configure("Card.TFrame", background=self.CARD)
-        s.configure("Title.TLabel", background=self.BG, foreground=self.TEXT, font=(FONT, 16, "bold"))
-        s.configure("Sub.TLabel", background=self.BG, foreground=self.MUTED)
-        s.configure("PopTitle.TLabel", background=self.BG, foreground=self.TEXT, font=(FONT, 12, "bold"))
-        s.configure("TButton", background="#E5E7EB", foreground=self.TEXT, borderwidth=0, padding=(14, 8))
-        s.map("TButton", background=[("active", "#D1D5DB"), ("disabled", "#F3F4F6")],
-              foreground=[("disabled", "#9CA3AF")])
-        s.configure("Primary.TButton", background=self.PRIMARY, foreground="white",
-                    padding=(18, 11), font=(FONT, 11, "bold"))
-        s.map("Primary.TButton", background=[("active", self.PRIMARY_DARK), ("disabled", "#93C5FD")],
-              foreground=[("disabled", "white")])
-        s.configure("Treeview", background=self.CARD, fieldbackground=self.CARD,
-                    foreground=self.TEXT, rowheight=30, borderwidth=0)
-        s.configure("Treeview.Heading", background="#EEF2F7", foreground=self.TEXT,
-                    font=(FONT, 10, "bold"), relief="flat", padding=(8, 6))
-        s.map("Treeview", background=[("selected", "#DBEAFE")], foreground=[("selected", self.TEXT)])
-        s.configure("Horizontal.TProgressbar", troughcolor="#E5E7EB", background=self.PRIMARY,
-                    borderwidth=0, thickness=10)
-
     # ----- 화면 만들기 -----
-    def _build(self):
-        top = ttk.Frame(self.root)
-        top.pack(fill="x", padx=24, pady=(20, 8))
-        ttk.Label(top, text=APP_NAME, style="Title.TLabel").pack(anchor="w")
-        ttk.Label(top, text="PDF·HWPX 파일을 아래 창에 끌어다 놓으세요. 여러 개를 한꺼번에 넣어도 됩니다.",
-                  style="Sub.TLabel").pack(anchor="w", pady=(2, 0))
+    def _build(self, appearance: str):
+        def px(value):
+            return round(value * self.k)
 
-        # 파일 목록(드롭 영역)
-        card = tk.Frame(self.root, bg=self.CARD, highlightthickness=2,
-                        highlightbackground=self.LINE, highlightcolor=self.PRIMARY)
-        card.pack(fill="both", expand=True, padx=24, pady=8)
+        side = px(20)
+        # 파일 목록(드롭 영역). 선은 배율과 상관없이 1px이다
+        card = tk.Frame(self.root)
+        theme.paint(card, bg=theme.LINE)
         self.card = card
 
         self.tree = ttk.Treeview(card, columns=("name", "type", "folder"), show="headings",
-                                 selectmode="extended")
+                                 selectmode="extended", height=1)
         self.tree.heading("name", text="파일 이름", anchor="w")
         self.tree.heading("type", text="형식", anchor="w")
         self.tree.heading("folder", text="원본 폴더", anchor="w")
-        self.tree.column("name", width=300, anchor="w")
-        self.tree.column("type", width=70, anchor="w", stretch=False)
-        self.tree.column("folder", width=360, anchor="w")
+        self.tree.column("name", width=px(300), anchor="w")
+        self.tree.column("type", width=px(70), anchor="w", stretch=False)
+        self.tree.column("folder", width=px(360), anchor="w")
         sb = ttk.Scrollbar(card, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
-        sb.pack(side="right", fill="y")
-        self.tree.pack(side="left", fill="both", expand=True, padx=2, pady=2)
+        sb.pack(side="right", fill="y", padx=(0, 1), pady=1)
+        self.tree.pack(side="left", fill="both", expand=True, padx=(1, 0), pady=1)
         self.tree.bind("<Delete>", lambda e: self.remove_selected())
 
-        self.placeholder = tk.Label(card, text="📄\n\n여기에 PDF / HWPX 파일을\n끌어다 놓으세요",
-                                    bg=self.CARD, fg=self.MUTED, font=(FONT, 13), justify="center")
+        self.placeholder = tk.Label(card, text=EMPTY_HINT, font=(theme.FONT, 9), justify="center",
+                                    wraplength=px(560))
+        theme.paint(self.placeholder, bg=theme.BG, fg=theme.SUB)
 
         # 끌어다 놓기 등록
         for w in (self.root, card, self.tree, self.placeholder):
             w.drop_target_register(self.dnd_files)
             w.dnd_bind("<<Drop>>", self.on_drop)
 
-        # 목록 편집 버튼
-        edit = ttk.Frame(self.root)
-        edit.pack(fill="x", padx=24, pady=(4, 0))
-        self.btn_add = ttk.Button(edit, text="파일 추가", command=self.add_dialog)
-        self.btn_del = ttk.Button(edit, text="선택 삭제", command=self.remove_selected)
-        self.btn_clear = ttk.Button(edit, text="전체 삭제", command=self.clear_all)
-        for b in (self.btn_add, self.btn_del, self.btn_clear):
-            b.pack(side="left", padx=(0, 8))
-        self.count_label = ttk.Label(edit, text="", style="Sub.TLabel")
-        self.count_label.pack(side="right")
-
-        # 저장 버튼
+        # 목록 편집 버튼과 저장 버튼
         act = ttk.Frame(self.root)
-        act.pack(fill="x", padx=24, pady=(10, 6))
+        self.btn_add = ttk.Button(act, text="파일 추가", command=self.add_dialog)
+        self.btn_del = ttk.Button(act, text="선택 삭제", command=self.remove_selected)
+        self.btn_clear = ttk.Button(act, text="전체 삭제", command=self.clear_all)
+        self.count_label = ttk.Label(act, text="", style="Sub.TLabel")
+        self.btn_other = ttk.Button(act, text="다른 폴더에 저장하기", command=lambda: self.start("other"))
         self.btn_same = ttk.Button(act, text="기존 폴더에 저장하기", style="Primary.TButton",
                                    command=lambda: self.start("same"))
-        self.btn_other = ttk.Button(act, text="다른 폴더에 저장하기", style="Primary.TButton",
-                                    command=lambda: self.start("other"))
-        self.btn_same.pack(side="left", fill="x", expand=True, padx=(0, 6))
-        self.btn_other.pack(side="left", fill="x", expand=True, padx=(6, 0))
+        self.btn_same.pack(side="right")
+        self.btn_other.pack(side="right", padx=(0, px(6)), fill="y")
+        for b in (self.btn_add, self.btn_del, self.btn_clear):
+            b.pack(side="left", padx=(0, px(6)))
+        self.count_label.pack(side="left", padx=(px(2), 0))
 
         self.progress = ttk.Progressbar(self.root, mode="determinate", maximum=self.SCALE)
-        self.progress.pack(fill="x", padx=24, pady=(6, 6))
 
         # 결과 기록
-        logf = ttk.Frame(self.root)
-        logf.pack(fill="x", padx=24, pady=(0, 18))
-        self.log = tk.Text(logf, height=6, bg=self.CARD, fg=self.TEXT, relief="flat",
-                           highlightthickness=1, highlightbackground=self.LINE,
-                           font=(FONT, 9), state="disabled", wrap="word")
+        logf = tk.Frame(self.root)
+        theme.paint(logf, bg=theme.LINE)
+        self.log = tk.Text(logf, height=6, width=1, relief="flat", borderwidth=0, highlightthickness=0,
+                           padx=px(6), pady=px(4), font=(theme.FONT, 9), state="disabled", wrap="word")
+        theme.paint(self.log, bg=theme.BG, fg=theme.TEXT, selectbackground=theme.ACCENT,
+                    inactiveselectbackground=theme.ACCENT)
+        self.log.configure(selectforeground=theme.WHITE)
         lsb = ttk.Scrollbar(logf, orient="vertical", command=self.log.yview)
         self.log.configure(yscrollcommand=lsb.set)
-        lsb.pack(side="right", fill="y")
-        self.log.pack(side="left", fill="x", expand=True)
+        lsb.pack(side="right", fill="y", padx=(0, 1), pady=1)
+        self.log.pack(side="left", fill="x", expand=True, padx=(1, 0), pady=1)
+
+        # 화면 밝기 버튼. 아래쪽 왼편
+        foot = ttk.Frame(self.root)
+        self.btn_mode = theme.ModeButton(foot, appearance, command=self.set_appearance)
+        self.btn_mode.pack(side="left")
+
+        # 아래쪽부터 놓아, 창이 작으면 파일 목록이 먼저 줄게 한다
+        foot.pack(side="bottom", fill="x", padx=side, pady=(px(10), px(16)))
+        logf.pack(side="bottom", fill="x", padx=side)
+        self.progress.pack(side="bottom", fill="x", padx=side, pady=px(10))
+        act.pack(side="bottom", fill="x", padx=side, pady=(px(10), 0))
+        card.pack(fill="both", expand=True, padx=side, pady=(side, 0))
+
+    def set_appearance(self, mode: str):
+        settings.save_appearance(settings.settings_file(), mode)
 
     # ----- 기록 -----
     def write_log(self, text: str):
@@ -238,27 +216,22 @@ class App:
         pop = tk.Toplevel(self.root)
         self.pop = pop
         pop.title("변환 진행 중")
-        pop.configure(bg=self.BG)
+        theme.paint(pop, bg=theme.BG)
         pop.resizable(False, False)
         pop.transient(self.root)
 
         # 메인 창 가운데에 띄우기
-        w, h = 500, 250
-        self.root.update_idletasks()
-        x = self.root.winfo_x() + (self.root.winfo_width() - w) // 2
-        y = self.root.winfo_y() + (self.root.winfo_height() - h) // 2
-        pop.geometry(f"{w}x{h}+{max(x, 0)}+{max(y, 0)}")
-
         # 창의 X 버튼을 눌러도 '취소'로 처리
         pop.protocol("WM_DELETE_WINDOW", self.request_cancel)
 
         body = ttk.Frame(pop)
-        body.pack(fill="both", expand=True, padx=24, pady=20)
+        body.pack(fill="both", expand=True, padx=round(24 * self.k), pady=round(20 * self.k))
 
         self.pop_title = ttk.Label(body, text="변환하는 중입니다…", style="PopTitle.TLabel")
         self.pop_title.pack(anchor="w")
 
-        self.pop_file = ttk.Label(body, text="파일을 여는 중…", style="Sub.TLabel")
+        self.pop_file = ttk.Label(body, text="파일을 여는 중…", style="Sub.TLabel",
+                                  wraplength=round(450 * self.k))
         self.pop_file.pack(anchor="w", pady=(8, 8))
 
         # 전체 진행률(쪽 단위로 부드럽게 움직임)
@@ -273,6 +246,14 @@ class App:
 
         self.pop_cancel = ttk.Button(body, text="취소", command=self.request_cancel)
         self.pop_cancel.pack(side="bottom", anchor="e", pady=(10, 0))
+
+        # 메인 창 가운데에 띄우기. 배율이 커서 내용이 넘치면 그만큼 높인다
+        self.root.update_idletasks()
+        w, h = round(500 * self.k), max(round(250 * self.k), pop.winfo_reqheight())
+        x = self.root.winfo_x() + (self.root.winfo_width() - w) // 2
+        y = self.root.winfo_y() + (self.root.winfo_height() - h) // 2
+        pop.geometry(f"{w}x{h}+{max(x, 0)}+{max(y, 0)}")
+        theme.on_change(pop, lambda: theme.dark_titlebar(pop))
 
         pop.grab_set()  # 변환 중에는 메인 창을 건드릴 수 없게
         pop.focus_set()

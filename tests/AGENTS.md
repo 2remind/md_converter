@@ -15,6 +15,7 @@ pytest 시험입니다.
 | `test_pdf.py, test_hwpx.py` | 형식별 변환 |
 | `test_files.py, test_jobs.py` | 파일 처리와 작업 분배 |
 | `test_ui.py` | 화면 |
+| `test_theme.py` | 모양값, 화면 밝기 전환·저장, 최소 창 크기에서 버튼 위치 |
 | `fixtures/sample.hwpx` | 시험용 문서 |
 
 ## For AI Agents

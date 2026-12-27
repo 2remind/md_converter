@@ -5,9 +5,28 @@ from pathlib import Path
 
 import pymupdf
 import pytest
+from tkinterdnd2 import TkinterDnD
+
+from mdconv import theme
 
 HS = "http://www.hancom.co.kr/hwpml/2011/section"
 HP = "http://www.hancom.co.kr/hwpml/2011/paragraph"
+
+
+@pytest.fixture(scope="session")
+def tk_root():
+    # Tk를 여러 번 새로 만들면 가끔 Tcl 초기화가 실패하므로(tcl_findLibrary) 하나만 만들어 같이 쓴다
+    root = TkinterDnD.Tk()
+    root.withdraw()
+    yield root
+    root.destroy()
+
+
+@pytest.fixture(autouse=True)
+def isolated_settings(tmp_path_factory, monkeypatch):
+    """사용자의 %APPDATA%와 Windows 화면 설정이 시험에 끼어들지 않게 한다."""
+    monkeypatch.setenv("APPDATA", str(tmp_path_factory.mktemp("appdata")))
+    monkeypatch.setattr(theme, "system_dark", lambda: False)
 
 
 @pytest.fixture
