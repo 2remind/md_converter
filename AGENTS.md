@@ -20,7 +20,7 @@ PDF와 HWPX 문서를 마크다운(`.md`)으로 바꾸는 Windows 프로그램(M
 | `mdconv/` | 프로그램 코드 (`mdconv/AGENTS.md`) |
 | `tests/` | pytest 시험 (`tests/AGENTS.md`) |
 | `tools/` | 버전 간 결과 비교 도구 (`tools/AGENTS.md`) |
-| `docs/` | `change.md` 버전 이력, `progress.md` 진행 상황·남은 과제, `specs/`·`plans/` 설계·계획 |
+| `docs/` | `change.md` 버전 이력, `progress.md` 진행 상황·남은 과제, `specs/` 설계서 |
 | `images/` | README 화면 사진 |
 
 ## For AI Agents
