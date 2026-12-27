@@ -10,6 +10,7 @@ PDF와 HWPX 문서를 마크다운(`.md`)으로 바꾸는 Windows 프로그램(M
 |---|---|
 | `md_converter.py` | 얇은 진입점 |
 | `build.bat` | PyInstaller 빌드. `pymupdf`·`pymupdf4llm`을 `--collect-all` 하지 않으면 PDF 변환이 모두 실패함 |
+| `build_all.bat`, `tools/build_all.py` | 필요한 도구를 확인한 뒤 exe(이 앱은 MSIX 설정이 없어 MSIX는 만들지 않음)를 한 번에 만듦. 인증서 등록·스토어 제출은 하지 않음 |
 | `pyproject.toml` | pytest 설정 |
 | `requirements.txt / requirements-dev.txt` | 실행 / 개발 의존성 |
 
