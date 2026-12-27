@@ -23,7 +23,6 @@ BUILD_BAT = ROOT / "build.bat"
 MAKE_MSIX = ROOT / "tools" / "make_msix.py"
 IDENTITY = ROOT / "msix" / "identity.json"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.txt"
-KEEP = {"config.json"}  # dist에서 실행한 앱이 exe 옆에 저장한 설정
 
 
 def installed(name: str) -> str | None:
@@ -96,7 +95,7 @@ def tidy_dist() -> tuple[list[str], list[str]]:
     msix = dist / "msix"
     shutil.rmtree(msix / "stage", ignore_errors=True)  # MSIX를 만들 때마다 새로 만드는 작업 폴더
     extra = [p for p in dist.iterdir()
-             if p != msix and not (p.is_file() and (p.suffix.lower() == ".exe" or p.name in KEEP))]
+             if p != msix and not (p.is_file() and p.suffix.lower() == ".exe")]
     if msix.is_dir():
         extra += [p for p in msix.iterdir()
                   if not (p.is_file() and p.suffix.lower() == ".msix" and not re.search(r"[-_]test$", p.stem))]
