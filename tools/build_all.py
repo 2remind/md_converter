@@ -4,6 +4,8 @@
 msix 설정(tools/make_msix.py, msix/identity.json)이 있으면 MSIX까지 만든다.
 끝나면 dist에는 exe만, dist\\msix에는 .msix만 남도록 정리한다.
 아무것도 설치하지 않으며, 인증서 등록과 스토어 제출도 하지 않는다.
+
+원본: dev 저장소의 `# build`. 앱 저장소의 복사본은 직접 고치지 않고, 원본을 고친 뒤 `python "# build/sync.py"`로 넣는다.
 """
 
 from __future__ import annotations
